@@ -43,6 +43,44 @@ function jsonResponse(status, data) {
   });
 }
 
+async function extractWithGemini(ai, cleanBase64, mimeType) {
+  try {
+    const interaction = await ai.interactions.create({
+      model: "gemini-4-hydrogen",
+      store: false,
+      input: [
+        { type: "text", text: EXTRACTION_PROMPT },
+        { type: "image", data: cleanBase64, mime_type: mimeType }
+      ],
+      response_format: {
+        type: "text",
+        mime_type: "application/json",
+        schema: RESPONSE_SCHEMA
+      }
+    });
+    return (interaction?.output_text || "").trim();
+  } catch (primaryErr) {
+    console.warn("interactions.create fallback to models.generateContent:", primaryErr?.message || primaryErr);
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: [
+        {
+          role: "user",
+          parts: [
+            { text: EXTRACTION_PROMPT },
+            { inlineData: { data: cleanBase64, mimeType } }
+          ]
+        }
+      ],
+      config: {
+        responseMimeType: "application/json",
+        responseJsonSchema: RESPONSE_SCHEMA
+      }
+    });
+    return (response?.text || "").trim();
+  }
+}
+
 export default async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204 });
@@ -83,21 +121,11 @@ export default async (req) => {
 
   try {
     const ai = new GoogleGenAI({ apiKey });
-    const interaction = await ai.interactions.create({
-      model: "gemini-4-hydrogen",
-      store: false,
-      input: [
-        { type: "text", text: EXTRACTION_PROMPT },
-        { type: "image", data: cleanBase64, mime_type: mimeType }
-      ],
-      response_format: {
-        type: "text",
-        mime_type: "application/json",
-        schema: RESPONSE_SCHEMA
-      }
-    });
+    const rawText = (await extractWithGemini(ai, cleanBase64, mimeType))
+      .replace(/^```json\s*/i, "")
+      .replace(/```$/i, "")
+      .trim();
 
-    const rawText = (interaction?.output_text || "").trim();
     if (!rawText) {
       return jsonResponse(422, {
         error: "AI không trả về dữ liệu văn bản từ ảnh này. Vui lòng thử lại với ảnh rõ nét hơn."
@@ -140,8 +168,9 @@ export default async (req) => {
     });
   } catch (err) {
     console.error("extract-table error:", err);
+    const detail = String(err?.message || err || "").replace(/AIza[0-9A-Za-z_-]+/g, "***").slice(0, 140);
     return jsonResponse(500, {
-      error: "Lỗi khi gọi Gemini API trên máy chủ Netlify. Vui lòng kiểm tra GEMINI_API_KEY hoặc thử lại sau."
+      error: `Lỗi khi gọi Gemini API trên máy chủ Netlify (${detail || "kiểm tra GEMINI_API_KEY"}).`
     });
   }
 };

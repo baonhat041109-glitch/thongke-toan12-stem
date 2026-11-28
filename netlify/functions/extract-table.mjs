@@ -44,6 +44,8 @@ function jsonResponse(status, data) {
 }
 
 async function extractWithGemini(ai, cleanBase64, mimeType) {
+  const attempts = [];
+
   try {
     const interaction = await ai.interactions.create({
       model: "gemini-4-hydrogen",
@@ -59,26 +61,36 @@ async function extractWithGemini(ai, cleanBase64, mimeType) {
       }
     });
     return (interaction?.output_text || "").trim();
-  } catch (primaryErr) {
-    console.warn("interactions.create fallback to models.generateContent:", primaryErr?.message || primaryErr);
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: [
-        {
-          role: "user",
-          parts: [
-            { text: EXTRACTION_PROMPT },
-            { inlineData: { data: cleanBase64, mimeType } }
-          ]
-        }
-      ],
-      config: {
-        responseMimeType: "application/json",
-        responseJsonSchema: RESPONSE_SCHEMA
-      }
-    });
-    return (response?.text || "").trim();
+  } catch (err) {
+    attempts.push(`interactions(gemini-4-hydrogen): ${err?.message || err}`);
   }
+
+  const fallbackModels = ["gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-3-flash-preview"];
+  for (const modelName of fallbackModels) {
+    try {
+      const response = await ai.models.generateContent({
+        model: modelName,
+        contents: [
+          {
+            role: "user",
+            parts: [
+              { text: EXTRACTION_PROMPT },
+              { inlineData: { data: cleanBase64, mimeType } }
+            ]
+          }
+        ],
+        config: {
+          responseMimeType: "application/json",
+          responseJsonSchema: RESPONSE_SCHEMA
+        }
+      });
+      return (response?.text || "").trim();
+    } catch (err) {
+      attempts.push(`generateContent(${modelName}): ${err?.message || err}`);
+    }
+  }
+
+  throw new Error(attempts.join(" | "));
 }
 
 export default async (req) => {

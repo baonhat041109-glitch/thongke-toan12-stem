@@ -1,0 +1,9 @@
+{
+  "name": "thongke-toan12-netlify",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@google/genai": "^3.5.0"
+  }
+}

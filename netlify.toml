@@ -1,0 +1,8 @@
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/api/extract-table"
+  to = "/.netlify/functions/extract-table"
+  status = 200

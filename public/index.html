@@ -6,6 +6,11 @@
   <title>STEM Toán 12 – Phần Mềm Tính Số Đặc Trưng Mẫu Số Liệu Ghép Nhóm</title>
   <meta name="description" content="Sản phẩm STEM Toán học 12: Thiết lập phần mềm tính các số đặc trưng của mẫu số liệu ghép nhóm (Trung bình, Trung vị, Tứ phân vị, Mốt, Phương sai, Độ lệch chuẩn). Chuẩn GDPT 2018.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><text y='20' font-size='20'>📊</text></svg>">
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0D9488">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2577,6 +2582,9 @@ body {
         </div>
       </div>
       <div class="header-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="btnInstallPwa" onclick="installPwaApp()" style="display:none;" title="Cài đặt ứng dụng lên màn hình chính">
+          📲 Cài App
+        </button>
         <button type="button" class="btn btn-secondary btn-sm" id="btnThemeToggle" onclick="toggleClassroomTheme()" title="Chuyển đổi giữa Chế độ Sáng (In ấn) và Chế độ Tối (Máy chiếu)">
           <span id="themeToggleIcon">☀️</span> <span id="themeToggleText">Chế độ Sáng (In ấn)</span>
         </button>
@@ -7181,6 +7189,38 @@ function showToast(msg, type = 'info') {
     toast.style.transition = 'all 0.3s ease';
     setTimeout(() => toast.remove(), 300);
   }, 3200);
+}
+
+// ===== PWA Install & Service Worker =====
+let deferredPwaPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPwaPrompt = e;
+  const btn = document.getElementById('btnInstallPwa');
+  if (btn) btn.style.display = 'inline-flex';
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredPwaPrompt = null;
+  const btn = document.getElementById('btnInstallPwa');
+  if (btn) btn.style.display = 'none';
+  if (typeof showToast === 'function') showToast('Đã cài ứng dụng STEM Toán 12!');
+});
+
+async function installPwaApp() {
+  if (!deferredPwaPrompt) return;
+  deferredPwaPrompt.prompt();
+  await deferredPwaPrompt.userChoice;
+  deferredPwaPrompt = null;
+  const btn = document.getElementById('btnInstallPwa');
+  if (btn) btn.style.display = 'none';
+}
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
 }
 
   </script>

@@ -1,0 +1,25 @@
+{
+  "name": "Thống Kê 12 – Math Studio",
+  "short_name": "Thống Kê 12",
+  "description": "Tính nhanh 9 số đặc trưng mẫu số liệu ghép nhóm Toán 12 & quét ảnh AI (tự nhập API Key).",
+  "start_url": "/app/",
+  "scope": "/app/",
+  "display": "standalone",
+  "background_color": "#090F1E",
+  "theme_color": "#0D9488",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/app/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/app/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

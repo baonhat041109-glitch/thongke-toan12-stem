@@ -7211,13 +7211,28 @@ async function installPwaApp() {
     deferredPwaPrompt = null;
     return;
   }
-  window.location.href = './app/';
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (isStandalone) {
+    if (typeof showToast === 'function') showToast('Bạn đang mở trong ứng dụng đã cài đặt.');
+    return;
+  }
+  const ua = navigator.userAgent || '';
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIOS) {
+    if (typeof showToast === 'function') {
+      showToast('Trên iPhone/iPad: bấm Chia sẻ (↑) ở Safari → Thêm vào Màn hình chính để cài app.');
+    }
+    return;
+  }
+  if (typeof showToast === 'function') {
+    showToast('Bấm biểu tượng Cài đặt (⊕) trên thanh địa chỉ hoặc Menu (⋮) → Cài đặt ứng dụng (nếu đã cài bản cũ, hãy gỡ ra rồi tải lại trang).');
+  }
 }
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  });
+  const regSw = () => navigator.serviceWorker.register('./sw.js', { scope: '/' }).catch(() => {});
+  if (document.readyState === 'complete') regSw();
+  else window.addEventListener('load', regSw);
 }
 
   </script>

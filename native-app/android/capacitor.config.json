@@ -1,8 +1,0 @@
-{
-  "appId": "com.to3.toan12studio",
-  "appName": "Toan12Studio",
-  "webDir": "www",
-  "android": {
-    "allowMixedContent": false
-  }
-}

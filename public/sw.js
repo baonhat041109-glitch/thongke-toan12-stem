@@ -1,5 +1,14 @@
-const CACHE_NAME = 'stem-toan12-pwa-v1';
-const APP_SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE_NAME = 'stem-toan12-pwa-v2';
+const APP_SHELL = [
+  './',
+  './index.html',
+  './manifest.json',
+  '/app/',
+  '/app/index.html',
+  '/app/manifest.json',
+  '/app/icon-192.png',
+  '/app/icon-512.png'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -33,6 +42,9 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
+      .catch(() => caches.match(req).then((cached) => {
+        if (cached) return cached;
+        return caches.match(url.pathname.startsWith('/app') ? '/app/index.html' : './index.html');
+      }))
   );
 });

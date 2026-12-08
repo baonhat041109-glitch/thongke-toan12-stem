@@ -2582,11 +2582,8 @@ body {
         </div>
       </div>
       <div class="header-actions">
-        <a href="./app/" class="btn btn-secondary btn-sm" title="Mở và cài đặt bản App Nhanh (Math Studio)">
-          📱 Tải App Nhanh
-        </a>
-        <button type="button" class="btn btn-secondary btn-sm" id="btnInstallPwa" onclick="installPwaApp()" style="display:none;" title="Cài đặt ứng dụng lên màn hình chính">
-          📲 Cài App
+        <button type="button" class="btn btn-secondary btn-sm" id="btnInstallPwa" onclick="installPwaApp()" title="Tải và cài đặt ứng dụng Toán 12 Studio lên thiết bị">
+          📲 Tải App
         </button>
         <button type="button" class="btn btn-secondary btn-sm" id="btnThemeToggle" onclick="toggleClassroomTheme()" title="Chuyển đổi giữa Chế độ Sáng (In ấn) và Chế độ Tối (Máy chiếu)">
           <span id="themeToggleIcon">☀️</span> <span id="themeToggleText">Chế độ Sáng (In ấn)</span>
@@ -7200,24 +7197,21 @@ let deferredPwaPrompt = null;
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredPwaPrompt = e;
-  const btn = document.getElementById('btnInstallPwa');
-  if (btn) btn.style.display = 'inline-flex';
 });
 
 window.addEventListener('appinstalled', () => {
   deferredPwaPrompt = null;
-  const btn = document.getElementById('btnInstallPwa');
-  if (btn) btn.style.display = 'none';
-  if (typeof showToast === 'function') showToast('Đã cài ứng dụng STEM Toán 12!');
+  if (typeof showToast === 'function') showToast('Đã cài ứng dụng Toán 12 Studio!');
 });
 
 async function installPwaApp() {
-  if (!deferredPwaPrompt) return;
-  deferredPwaPrompt.prompt();
-  await deferredPwaPrompt.userChoice;
-  deferredPwaPrompt = null;
-  const btn = document.getElementById('btnInstallPwa');
-  if (btn) btn.style.display = 'none';
+  if (deferredPwaPrompt) {
+    deferredPwaPrompt.prompt();
+    await deferredPwaPrompt.userChoice;
+    deferredPwaPrompt = null;
+    return;
+  }
+  window.location.href = './app/';
 }
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

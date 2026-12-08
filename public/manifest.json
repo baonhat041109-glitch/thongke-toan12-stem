@@ -1,22 +1,22 @@
 {
-  "name": "STEM Toán 12 – Nhóm 3 (12A9)",
-  "short_name": "STEM Toán 12",
-  "description": "Phần mềm tính số đặc trưng mẫu số liệu ghép nhóm Toán 12, vẽ biểu đồ, xuất báo cáo STEM và quét ảnh AI.",
-  "start_url": "./",
-  "scope": "./",
+  "name": "Thống Kê Toán 12 – Math Studio",
+  "short_name": "Toán 12 Studio",
+  "description": "Ứng dụng tính số đặc trưng mẫu số liệu ghép nhóm Toán 12 (Illustrated Math Studio + Quét ảnh Gemini).",
+  "start_url": "/app/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#070B14",
-  "theme_color": "#0D9488",
+  "background_color": "#FFFBF2",
+  "theme_color": "#0F172A",
   "orientation": "any",
   "icons": [
     {
-      "src": "./icon-192.png",
+      "src": "/app/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "./icon-512.png",
+      "src": "/app/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

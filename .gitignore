@@ -2,3 +2,8 @@ node_modules/
 .env
 .env.local
 .netlify/
+native-app/desktop/dist/
+native-app/desktop/app/
+native-app/desktop/icon.png
+native-app/android/www/
+native-app/android/android/

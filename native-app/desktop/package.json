@@ -1,0 +1,36 @@
+{
+  "name": "toan12-studio",
+  "version": "1.0.0",
+  "description": "Thống Kê Toán 12 – Illustrated Math Studio (Desktop App)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.to3.toan12studio",
+    "productName": "Toan12Studio",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "icon.png",
+      "app/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.png"
+    },
+    "portable": {
+      "artifactName": "Toan12Studio.exe"
+    }
+  }
+}

@@ -2582,7 +2582,7 @@ body {
         </div>
       </div>
       <div class="header-actions">
-        <button type="button" class="btn btn-secondary btn-sm" id="btnInstallPwa" onclick="installPwaApp()" title="Tải và cài đặt ứng dụng Toán 12 Studio lên thiết bị">
+        <button type="button" class="btn btn-secondary btn-sm" id="btnInstallPwa" onclick="openAppDownloadModal()" title="Tải ứng dụng Toán 12 Studio cho Android (.apk), Windows (.exe) và iPhone">
           📲 Tải App
         </button>
         <button type="button" class="btn btn-secondary btn-sm" id="btnThemeToggle" onclick="toggleClassroomTheme()" title="Chuyển đổi giữa Chế độ Sáng (In ấn) và Chế độ Tối (Máy chiếu)">
@@ -3574,6 +3574,72 @@ Dựa trên các số đặc trưng tính toán được:
       </section>
 
     </main>
+  </div>
+
+  <!-- App Download Modal (Android APK, Windows EXE, iPhone) -->
+  <div class="modal-overlay" id="downloadAppModal" role="dialog" aria-modal="true" aria-labelledby="downloadAppModalTitle" onclick="if (event.target === this) closeAppDownloadModal()">
+    <div class="modal-card" style="max-width: 660px;">
+      <div class="modal-header">
+        <div>
+          <h3 id="downloadAppModalTitle">📲 Tải Ứng Dụng Toán 12 Studio</h3>
+          <div style="font-size:0.82rem; color:var(--text-secondary); margin-top:4px;">
+            Giao diện <strong>Thống Kê 12 – Illustrated Math Studio</strong> độc lập (hỗ trợ dùng offline &amp; quét ảnh Gemini).
+          </div>
+        </div>
+        <button class="modal-close" onclick="closeAppDownloadModal()" aria-label="Đóng hộp thoại">✕</button>
+      </div>
+
+      <div style="display:grid; gap:12px;">
+        <div style="border:1px solid var(--border-subtle); background:var(--bg-surface-sunken); border-radius:var(--radius-md); padding:14px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+          <div style="flex:1; min-width:220px;">
+            <div style="font-weight:700; font-size:0.95rem;">🤖 Android (File .APK)</div>
+            <div style="font-size:0.82rem; color:var(--text-secondary); margin-top:3px;">
+              Tải file <code>Toan12Studio.apk</code> về cài trực tiếp trên điện thoại Android (chọn <em>Cho phép cài ứng dụng không rõ nguồn gốc</em> nếu máy hỏi).
+            </div>
+          </div>
+          <a href="https://github.com/baonhat041109-glitch/thongke-toan12-stem/releases/download/app-latest/Toan12Studio.apk" class="btn btn-primary btn-sm" target="_blank" rel="noopener">
+            ⬇ Tải .APK
+          </a>
+        </div>
+
+        <div style="border:1px solid var(--border-subtle); background:var(--bg-surface-sunken); border-radius:var(--radius-md); padding:14px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+          <div style="flex:1; min-width:220px;">
+            <div style="font-weight:700; font-size:0.95rem;">🪟 Windows (File .EXE)</div>
+            <div style="font-size:0.82rem; color:var(--text-secondary); margin-top:3px;">
+              Tải <code>Toan12Studio.exe</code> (bản portable 64-bit), nhấp đúp là mở ngay như phần mềm Windows.
+            </div>
+          </div>
+          <a href="https://github.com/baonhat041109-glitch/thongke-toan12-stem/releases/download/app-latest/Toan12Studio.exe" class="btn btn-primary btn-sm" target="_blank" rel="noopener">
+            ⬇ Tải .EXE
+          </a>
+        </div>
+
+        <div style="border:1px solid var(--border-subtle); background:var(--bg-surface-sunken); border-radius:var(--radius-md); padding:14px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+          <div style="flex:1; min-width:220px;">
+            <div style="font-weight:700; font-size:0.95rem;">🍎 iPhone / iPad (iOS)</div>
+            <div style="font-size:0.82rem; color:var(--text-secondary); margin-top:3px;">
+              Apple khóa tải file cài đặt ngoài App Store miễn phí, nên bạn mở bản app rồi chọn biểu tượng <strong>Chia sẻ (↑) → Thêm vào Màn hình chính</strong> trên Safari để tạo icon app độc lập.
+            </div>
+          </div>
+          <a href="./app/" class="btn btn-secondary btn-sm">
+            📱 Mở cho iPhone
+          </a>
+        </div>
+
+        <div id="quickPwaBox" style="display:none; border:1px dashed var(--border-strong); border-radius:var(--radius-md); padding:12px 14px; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+          <div style="flex:1; min-width:200px; font-size:0.82rem; color:var(--text-secondary);">
+            <strong>⚡ Cài nhanh 1 chạm (Chrome / Edge):</strong> Cài ngay ứng dụng Toán 12 Studio qua trình duyệt hiện tại không cần chờ tải file nặng.
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="installPwaApp()">
+            ⚡ Cài nhanh ngay
+          </button>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+        <button type="button" class="btn btn-secondary" onclick="closeAppDownloadModal()">Đóng</button>
+      </div>
+    </div>
   </div>
 
   <!-- Quick Text Input Modal (Copy-Paste) with Accessibility -->
@@ -7197,11 +7263,32 @@ let deferredPwaPrompt = null;
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredPwaPrompt = e;
+  const box = document.getElementById('quickPwaBox');
+  if (box) box.style.display = 'flex';
 });
 
 window.addEventListener('appinstalled', () => {
   deferredPwaPrompt = null;
+  const box = document.getElementById('quickPwaBox');
+  if (box) box.style.display = 'none';
   if (typeof showToast === 'function') showToast('Đã cài ứng dụng Toán 12 Studio!');
+});
+
+function openAppDownloadModal() {
+  const modal = document.getElementById('downloadAppModal');
+  if (!modal) return;
+  const box = document.getElementById('quickPwaBox');
+  if (box) box.style.display = deferredPwaPrompt ? 'flex' : 'none';
+  modal.classList.add('active');
+}
+
+function closeAppDownloadModal() {
+  const modal = document.getElementById('downloadAppModal');
+  if (modal) modal.classList.remove('active');
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeAppDownloadModal();
 });
 
 async function installPwaApp() {
@@ -7209,6 +7296,7 @@ async function installPwaApp() {
     deferredPwaPrompt.prompt();
     await deferredPwaPrompt.userChoice;
     deferredPwaPrompt = null;
+    closeAppDownloadModal();
     return;
   }
   window.location.href = './app/';

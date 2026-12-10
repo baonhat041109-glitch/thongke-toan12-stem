@@ -1620,19 +1620,42 @@
           <input type="file" id="ocrImageInput" accept="image/*" style="display: none;" onchange="handleOcrFileSelect(event)">
           <input type="file" id="ocrCameraFallbackInput" accept="image/*" capture="environment" style="display: none;" onchange="handleOcrFileSelect(event)">
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button type="button" class="btn btn-primary" onclick="openLiveCamera()">📸 Chụp ảnh (Camera)</button>
+            <button type="button" class="btn btn-primary" onclick="openLiveCamera()">📸 Chụp ảnh (Toàn màn hình)</button>
+            <button type="button" class="btn" onclick="document.getElementById('ocrCameraFallbackInput').click()" title="Mở ứng dụng Camera gốc của điện thoại">📱 Camera máy</button>
             <button type="button" class="btn" onclick="document.getElementById('ocrImageInput').click()">🖼️ Chọn ảnh có sẵn</button>
           </div>
         </div>
 
-        <div id="ocrCameraWrap" style="display: none; margin-top: 12px;">
-          <div style="background: #0F172A; border-radius: var(--radius-sm); overflow: hidden; border: 1.5px solid var(--border-ink);">
-            <video id="ocrCameraVideo" autoplay playsinline muted style="display: block; width: 100%; max-height: 280px; object-fit: contain;"></video>
+        <div id="ocrCameraWrap" style="display: none; position: fixed; inset: 0; z-index: 9999; background: #020617; flex-direction: column; color: #F8FAFC;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 10px 14px; background: rgba(15, 23, 42, 0.9); border-bottom: 1px solid rgba(148, 163, 184, 0.2);">
+            <button type="button" class="btn" style="background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.25);" onclick="stopLiveCamera()">✕ Đóng</button>
+            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+              <select id="ocrCameraDeviceSelect" onchange="selectLiveCameraDevice(this.value)" style="display: none; max-width: 170px; padding: 6px 8px; border-radius: 6px; background: #1E293B; color: #fff; border: 1px solid rgba(255,255,255,0.25); font-size: 12px;"></select>
+              <button type="button" id="btnCameraTorch" class="btn" style="display: none; background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.25);" onclick="toggleCameraTorch()">🔦 Đèn</button>
+              <button type="button" class="btn" style="background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.25);" onclick="openNativeSystemCamera()" title="Chuyển sang Camera gốc của điện thoại">📱 Camera gốc</button>
+              <button type="button" id="btnCameraExpand" class="btn" style="background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.25);" onclick="toggleCameraExpand()">⛶ Thu nhỏ</button>
+            </div>
           </div>
-          <div style="display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 8px;">
-            <button type="button" class="btn" onclick="switchLiveCameraFacing()">🔄 Đổi Camera</button>
-            <button type="button" class="btn" onclick="stopLiveCamera()">Đóng Camera</button>
-            <button type="button" class="btn btn-primary" onclick="captureLiveCameraPhoto()">📸 Chụp &amp; Đưa vào quét</button>
+
+          <div id="ocrCameraStage" style="position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #000;">
+            <video id="ocrCameraVideo" autoplay playsinline muted style="display: block; width: 100%; height: 100%; object-fit: contain;"></video>
+            <div style="position: absolute; inset: 12% 7%; border: 2px dashed rgba(45, 212, 191, 0.75); border-radius: 12px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.25);"></div>
+            <div style="position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.78); color: #E2E8F0; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; pointer-events: none; white-space: nowrap;">
+              Đưa bảng số liệu vào khung rồi bấm chụp
+            </div>
+          </div>
+
+          <div style="padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: rgba(15, 23, 42, 0.92); border-top: 1px solid rgba(148, 163, 184, 0.2); display: flex; flex-direction: column; gap: 10px;">
+            <div id="ocrCameraZoomWrap" style="display: none; align-items: center; gap: 10px; max-width: 340px; width: 100%; margin: 0 auto;">
+              <span style="font-size: 12px; font-weight: 700; color: #94A3B8;">Zoom</span>
+              <input type="range" id="ocrCameraZoomRange" min="1" max="3" step="0.1" value="1" oninput="setCameraZoom(this.value)" style="flex: 1;">
+              <span id="ocrCameraZoomVal" style="font-size: 12px; font-weight: 700; min-width: 34px; text-align: right;">1.0x</span>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-around; gap: 12px;">
+              <button type="button" class="btn" style="background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.25);" onclick="switchLiveCameraFacing()">🔄 Đổi Cam</button>
+              <button type="button" onclick="captureLiveCameraPhoto()" aria-label="Chụp ảnh" title="Chụp &amp; Đưa vào quét" style="width: 66px; height: 66px; border-radius: 50%; border: 4px solid #fff; background: #14B8A6; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 16px rgba(20, 184, 166, 0.45); font-size: 24px; color: #fff;">📸</button>
+              <button type="button" class="btn" style="background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.25);" onclick="stopLiveCamera(); document.getElementById('ocrImageInput').click();">🖼️ Ảnh</button>
+            </div>
           </div>
         </div>
 
@@ -2875,6 +2898,9 @@
     let isOcrRunning = false;
     let ocrCameraStream = null;
     let ocrCameraFacing = 'environment';
+    let ocrCameraDeviceId = '';
+    let ocrCameraExpanded = true;
+    let ocrCameraTorchOn = false;
     let ocrSourceImage = null;
     let ocrCropRect = null;
     let ocrCropDragStart = null;
@@ -2945,6 +2971,7 @@
     }
 
     function stopLiveCamera() {
+      ocrCameraTorchOn = false;
       if (ocrCameraStream) {
         ocrCameraStream.getTracks().forEach(t => { try { t.stop(); } catch (e) { } });
         ocrCameraStream = null;
@@ -2953,6 +2980,119 @@
       if (video) video.srcObject = null;
       const wrap = document.getElementById('ocrCameraWrap');
       if (wrap) wrap.style.display = 'none';
+      const torchBtn = document.getElementById('btnCameraTorch');
+      if (torchBtn) {
+        torchBtn.style.display = 'none';
+        torchBtn.textContent = '🔦 Đèn';
+      }
+      const zoomWrap = document.getElementById('ocrCameraZoomWrap');
+      if (zoomWrap) zoomWrap.style.display = 'none';
+    }
+
+    function applyCameraLayoutMode() {
+      const wrap = document.getElementById('ocrCameraWrap');
+      const stage = document.getElementById('ocrCameraStage');
+      const btn = document.getElementById('btnCameraExpand');
+      if (!wrap || !stage) return;
+      if (ocrCameraExpanded) {
+        wrap.style.position = 'fixed';
+        wrap.style.inset = '0';
+        wrap.style.zIndex = '9999';
+        wrap.style.marginTop = '0';
+        wrap.style.borderRadius = '0';
+        stage.style.height = 'auto';
+        if (btn) btn.textContent = '⛶ Thu nhỏ';
+      } else {
+        wrap.style.position = 'relative';
+        wrap.style.inset = 'auto';
+        wrap.style.zIndex = '1';
+        wrap.style.marginTop = '12px';
+        wrap.style.borderRadius = '10px';
+        wrap.style.overflow = 'hidden';
+        stage.style.height = '380px';
+        if (btn) btn.textContent = '⛶ Toàn màn hình';
+      }
+    }
+
+    function toggleCameraExpand() {
+      ocrCameraExpanded = !ocrCameraExpanded;
+      applyCameraLayoutMode();
+    }
+
+    function openNativeSystemCamera() {
+      stopLiveCamera();
+      const fallback = document.getElementById('ocrCameraFallbackInput');
+      if (fallback) fallback.click();
+    }
+
+    async function refreshCameraDevicesList() {
+      const sel = document.getElementById('ocrCameraDeviceSelect');
+      if (!sel || !navigator.mediaDevices || typeof navigator.mediaDevices.enumerateDevices !== 'function') return;
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const cams = devices.filter(d => d.kind === 'videoinput');
+        if (cams.length <= 1) {
+          sel.style.display = 'none';
+          return;
+        }
+        sel.innerHTML = '';
+        cams.forEach((cam, idx) => {
+          const opt = document.createElement('option');
+          opt.value = cam.deviceId;
+          opt.textContent = cam.label || `Camera ${idx + 1}`;
+          if (ocrCameraDeviceId && cam.deviceId === ocrCameraDeviceId) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        sel.style.display = 'inline-block';
+      } catch (e) { }
+    }
+
+    function setupCameraCapabilities() {
+      const track = ocrCameraStream && ocrCameraStream.getVideoTracks ? ocrCameraStream.getVideoTracks()[0] : null;
+      if (!track || typeof track.getCapabilities !== 'function') return;
+      const caps = track.getCapabilities() || {};
+      const torchBtn = document.getElementById('btnCameraTorch');
+      if (torchBtn) torchBtn.style.display = caps.torch ? 'inline-flex' : 'none';
+      const zoomWrap = document.getElementById('ocrCameraZoomWrap');
+      const zoomRange = document.getElementById('ocrCameraZoomRange');
+      const zoomVal = document.getElementById('ocrCameraZoomVal');
+      if (zoomWrap && zoomRange && caps.zoom && caps.zoom.max > caps.zoom.min) {
+        zoomRange.min = caps.zoom.min;
+        zoomRange.max = Math.min(caps.zoom.max, 5);
+        zoomRange.step = caps.zoom.step || 0.1;
+        const curZoom = (track.getSettings && track.getSettings().zoom) || caps.zoom.min || 1;
+        zoomRange.value = curZoom;
+        if (zoomVal) zoomVal.textContent = `${Number(curZoom).toFixed(1)}x`;
+        zoomWrap.style.display = 'flex';
+      }
+    }
+
+    async function toggleCameraTorch() {
+      const track = ocrCameraStream && ocrCameraStream.getVideoTracks ? ocrCameraStream.getVideoTracks()[0] : null;
+      if (!track) return;
+      ocrCameraTorchOn = !ocrCameraTorchOn;
+      try {
+        await track.applyConstraints({ advanced: [{ torch: ocrCameraTorchOn }] });
+        const btn = document.getElementById('btnCameraTorch');
+        if (btn) btn.textContent = ocrCameraTorchOn ? '🔦 Tắt đèn' : '🔦 Đèn';
+      } catch (e) {
+        ocrCameraTorchOn = false;
+      }
+    }
+
+    async function setCameraZoom(val) {
+      const track = ocrCameraStream && ocrCameraStream.getVideoTracks ? ocrCameraStream.getVideoTracks()[0] : null;
+      const zoomVal = document.getElementById('ocrCameraZoomVal');
+      if (zoomVal) zoomVal.textContent = `${Number(val).toFixed(1)}x`;
+      if (!track) return;
+      try {
+        await track.applyConstraints({ advanced: [{ zoom: Number(val) }] });
+      } catch (e) { }
+    }
+
+    function selectLiveCameraDevice(deviceId) {
+      ocrCameraDeviceId = deviceId || '';
+      openLiveCamera();
     }
 
     async function openLiveCamera() {
@@ -2967,20 +3107,26 @@
       const wrap = document.getElementById('ocrCameraWrap');
       const video = document.getElementById('ocrCameraVideo');
       try {
+        const videoConstraints = ocrCameraDeviceId
+          ? { deviceId: { exact: ocrCameraDeviceId }, width: { ideal: 2560 }, height: { ideal: 1440 } }
+          : { facingMode: { ideal: ocrCameraFacing }, width: { ideal: 2560 }, height: { ideal: 1440 } };
         ocrCameraStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: ocrCameraFacing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          video: videoConstraints,
           audio: false
         });
         if (video) {
           video.srcObject = ocrCameraStream;
           await video.play();
         }
-        if (wrap) wrap.style.display = 'block';
+        applyCameraLayoutMode();
+        if (wrap) wrap.style.display = 'flex';
+        setupCameraCapabilities();
+        refreshCameraDevicesList();
         showToast('Đã bật Camera! Đưa bảng số liệu vào khung rồi bấm Chụp.');
       } catch (err) {
         stopLiveCamera();
         if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
-          showToast('Bạn đã từ chối quyền Camera. Hãy cấp quyền hoặc chọn ảnh có sẵn.');
+          showToast('Bạn đã từ chối quyền Camera. Hãy cấp quyền hoặc bấm "Camera máy".');
         } else {
           const fallback = document.getElementById('ocrCameraFallbackInput');
           if (fallback) fallback.click();
@@ -2989,6 +3135,7 @@
     }
 
     function switchLiveCameraFacing() {
+      ocrCameraDeviceId = '';
       ocrCameraFacing = ocrCameraFacing === 'environment' ? 'user' : 'environment';
       openLiveCamera();
     }
@@ -3012,7 +3159,7 @@
     function renderOcrCropPreview() {
       const canvas = document.getElementById('ocrCropCanvas');
       if (!canvas || !ocrSourceImage) return;
-      const maxW = 520;
+      const maxW = Math.min(820, Math.max(320, window.innerWidth - 48));
       const scale = Math.min(1, maxW / ocrSourceImage.width);
       const w = Math.max(1, Math.round(ocrSourceImage.width * scale));
       const h = Math.max(1, Math.round(ocrSourceImage.height * scale));

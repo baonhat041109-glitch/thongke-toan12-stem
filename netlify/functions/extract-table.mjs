@@ -37,9 +37,9 @@ function jsonResponse(status, data) {
 async function extractWithGemini(apiKey, cleanBase64, mimeType) {
   const attempts = [];
   const candidates = [
-    { name: "gemini-2.5-flash-lite", extraConfig: {} },
-    { name: "gemini-3-flash-preview", extraConfig: { thinkingConfig: { thinkingLevel: "minimal" } } },
-    { name: "gemini-3.8-flash", extraConfig: { thinkingConfig: { thinkingLevel: "minimal" } } }
+    { name: "gemini-3.1-flash-lite-preview", extraConfig: { thinkingConfig: { thinkingLevel: "minimal" } } },
+    { name: "gemini-3.1-pro-preview", extraConfig: { thinkingConfig: { thinkingLevel: "low" } } },
+    { name: "gemini-3-flash-preview", extraConfig: { thinkingConfig: { thinkingLevel: "minimal" } } }
   ];
 
   for (const candidate of candidates) {

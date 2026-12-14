@@ -45,28 +45,9 @@ function jsonResponse(status, data) {
 
 async function extractWithGemini(ai, cleanBase64, mimeType) {
   const attempts = [];
+  const models = ["gemini-2.5-flash-lite", "gemini-3-flash-preview", "gemini-3.8-flash"];
 
-  try {
-    const interaction = await ai.interactions.create({
-      model: "gemini-4-hydrogen",
-      store: false,
-      input: [
-        { type: "text", text: EXTRACTION_PROMPT },
-        { type: "image", data: cleanBase64, mime_type: mimeType }
-      ],
-      response_format: {
-        type: "text",
-        mime_type: "application/json",
-        schema: RESPONSE_SCHEMA
-      }
-    });
-    return (interaction?.output_text || "").trim();
-  } catch (err) {
-    attempts.push(`interactions(gemini-4-hydrogen): ${err?.message || err}`);
-  }
-
-  const fallbackModels = ["gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-3-flash-preview"];
-  for (const modelName of fallbackModels) {
+  for (const modelName of models) {
     try {
       const response = await ai.models.generateContent({
         model: modelName,
@@ -80,13 +61,15 @@ async function extractWithGemini(ai, cleanBase64, mimeType) {
           }
         ],
         config: {
+          temperature: 0,
           responseMimeType: "application/json",
           responseJsonSchema: RESPONSE_SCHEMA
         }
       });
-      return (response?.text || "").trim();
+      const text = (response?.text || "").trim();
+      if (text) return text;
     } catch (err) {
-      attempts.push(`generateContent(${modelName}): ${err?.message || err}`);
+      attempts.push(`${modelName}: ${err?.message || err}`);
     }
   }
 

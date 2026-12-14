@@ -5065,16 +5065,25 @@ async function runOcrOnImage(imageSource) {
     const { imageBase64, mimeType } = await imageSourceToBase64(imageSource);
     setOcrProgress('Đang gửi ảnh tới Netlify AI (Gemini)...', 55);
 
-    const resp = await fetch('/api/extract-table', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ imageBase64, mimeType })
-    });
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 14000);
+    let resp;
+    try {
+      resp = await fetch('/api/extract-table', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: ctrl.signal,
+        body: JSON.stringify({ imageBase64, mimeType })
+      });
+    } finally {
+      clearTimeout(timer);
+    }
 
     setOcrProgress('Đang xử lý kết quả trích xuất...', 90);
     let data = null;
+    const rawRespText = await resp.text().catch(() => '');
     try {
-      data = await resp.json();
+      data = rawRespText ? JSON.parse(rawRespText) : null;
     } catch {
       data = null;
     }
@@ -5083,7 +5092,9 @@ async function runOcrOnImage(imageSource) {
       setOcrProgress('Chưa trích xuất được bảng số liệu.', 0);
       const warnMsg = (data && data.error)
         ? data.error
-        : 'Không nhận diện được bảng số liệu hợp lệ. Hãy khoanh sát bảng rồi thử lại.';
+        : (!resp.ok
+          ? `Lỗi máy chủ Netlify (HTTP ${resp.status}). Vui lòng thử khoanh gọn bảng hơn hoặc thử lại.`
+          : 'Không nhận diện được bảng số liệu hợp lệ. Hãy khoanh sát bảng rồi thử lại.');
       if (noticeEl) {
         noticeEl.style.background = 'var(--alert-warn-bg)';
         noticeEl.style.borderColor = 'var(--alert-warn-border)';

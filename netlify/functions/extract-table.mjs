@@ -1,5 +1,3 @@
-import { GoogleGenAI } from "@google/genai";
-
 const RESPONSE_SCHEMA = {
   type: "object",
   properties: {
@@ -13,26 +11,19 @@ const RESPONSE_SCHEMA = {
           b: { type: "number" },
           freq: { type: "number" }
         },
-        required: ["a", "b", "freq"],
-        additionalProperties: false
+        required: ["a", "b", "freq"]
       }
     }
   },
-  required: ["title", "groups"],
-  additionalProperties: false
+  required: ["title", "groups"]
 };
 
 const EXTRACTION_PROMPT = [
-  "Bạn là trợ lý trích xuất dữ liệu thống kê Toán học 12 (mẫu số liệu ghép nhóm).",
-  "Hãy đọc bảng tần số ghép nhóm trong ảnh và trả về đúng cấu trúc JSON theo schema.",
-  "Quy tắc bắt buộc:",
-  "1. Hỗ trợ cả bảng ngang (hàng khoảng nhóm phía trên, hàng tần số phía dưới) lẫn bảng dọc.",
-  "2. Nhận diện mọi cách viết khoảng: [a; b), [a, b), a - b, hoặc 'Từ a đến dưới b'.",
-  "3. Nhận diện mọi nhãn cột/hàng tần số như: 'Tần số', 'Số học sinh', 'Số nhân viên', 'Số lần', 'm_i', 'n_i', 'Số lượng'.",
-  "4. Tự động bỏ qua cột/hàng 'Tổng', 'Tổng cộng', 'Cộng', 'n =', số thứ tự và toàn bộ chữ đề bài hoặc đáp án A/B/C/D xung quanh.",
-  "5. Nếu ảnh có nhiều bảng (ví dụ M1 và M2), chỉ trích xuất bảng đầu tiên rõ ràng nhất (hoặc bảng nằm trong vùng chính giữa ảnh).",
-  "6. Nếu ảnh KHÔNG chứa bảng số liệu ghép nhóm hợp lệ, trả về groups là mảng rỗng []."
-].join("\n");
+  "Đọc bảng tần số ghép nhóm Toán 12 trong ảnh và trả về JSON đúng schema.",
+  "Hỗ trợ bảng ngang, bảng dọc, [a; b), a - b, 'Từ a đến dưới b'.",
+  "Bỏ qua cột/hàng Tổng, STT, chữ đề bài và đáp án A/B/C/D.",
+  "Nếu có nhiều bảng (M1, M2), chỉ lấy bảng đầu tiên rõ nhất."
+].join(" ");
 
 function jsonResponse(status, data) {
   return new Response(JSON.stringify(data), {
@@ -43,33 +34,59 @@ function jsonResponse(status, data) {
   });
 }
 
-async function extractWithGemini(ai, cleanBase64, mimeType) {
+async function extractWithGemini(apiKey, cleanBase64, mimeType) {
   const attempts = [];
-  const models = ["gemini-2.5-flash-lite", "gemini-3-flash-preview", "gemini-3.8-flash"];
+  const candidates = [
+    { name: "gemini-2.5-flash-lite", extraConfig: {} },
+    { name: "gemini-3-flash-preview", extraConfig: { thinkingConfig: { thinkingLevel: "minimal" } } },
+    { name: "gemini-2.0-flash", extraConfig: {} }
+  ];
 
-  for (const modelName of models) {
+  for (const candidate of candidates) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4500);
     try {
-      const response = await ai.models.generateContent({
-        model: modelName,
-        contents: [
-          {
-            role: "user",
-            parts: [
-              { text: EXTRACTION_PROMPT },
-              { inlineData: { data: cleanBase64, mimeType } }
-            ]
-          }
-        ],
-        config: {
-          temperature: 0,
-          responseMimeType: "application/json",
-          responseJsonSchema: RESPONSE_SCHEMA
+      const resp = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${candidate.name}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: ctrl.signal,
+          body: JSON.stringify({
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  { text: EXTRACTION_PROMPT },
+                  { inlineData: { mimeType, data: cleanBase64 } }
+                ]
+              }
+            ],
+            generationConfig: {
+              temperature: 0,
+              responseMimeType: "application/json",
+              responseSchema: RESPONSE_SCHEMA,
+              ...candidate.extraConfig
+            }
+          })
         }
-      });
-      const text = (response?.text || "").trim();
-      if (text) return text;
+      );
+      const json = await resp.json().catch(() => null);
+      if (resp.ok) {
+        const text = (json?.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
+        if (text) return text;
+        attempts.push(`${candidate.name}: empty text`);
+      } else {
+        const msg = json?.error?.message || `HTTP ${resp.status}`;
+        attempts.push(`${candidate.name}: ${msg}`);
+        if (resp.status === 401 || resp.status === 403 || /API key/i.test(msg)) {
+          break;
+        }
+      }
     } catch (err) {
-      attempts.push(`${modelName}: ${err?.message || err}`);
+      attempts.push(`${candidate.name}: ${err?.name === "AbortError" ? "timeout 4.5s" : (err?.message || err)}`);
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -115,8 +132,7 @@ export default async (req) => {
   }
 
   try {
-    const ai = new GoogleGenAI({ apiKey });
-    const rawText = (await extractWithGemini(ai, cleanBase64, mimeType))
+    const rawText = (await extractWithGemini(apiKey, cleanBase64, mimeType))
       .replace(/^```json\s*/i, "")
       .replace(/```$/i, "")
       .trim();

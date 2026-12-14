@@ -39,7 +39,7 @@ async function extractWithGemini(apiKey, cleanBase64, mimeType) {
   const candidates = [
     { name: "gemini-2.5-flash-lite", extraConfig: {} },
     { name: "gemini-3-flash-preview", extraConfig: { thinkingConfig: { thinkingLevel: "minimal" } } },
-    { name: "gemini-2.0-flash", extraConfig: {} }
+    { name: "gemini-3.8-flash", extraConfig: { thinkingConfig: { thinkingLevel: "minimal" } } }
   ];
 
   for (const candidate of candidates) {
